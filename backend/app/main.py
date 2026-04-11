@@ -13,35 +13,45 @@ settings = get_settings()
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(app: FastAPI):
     init_db()
     yield
 
 
-app = FastAPI(title="MeetMind API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(
+    title="MeetMind API",
+    version="0.1.0",
+    lifespan=lifespan
+)
 
-_origins = settings.cors_origin_list
-_use_creds = _origins != ["*"]
+# CORS
+origins = settings.cors_origin_list
+use_credentials = origins != ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_origins,
-    allow_credentials=_use_creds,
+    allow_origins=origins,
+    allow_credentials=use_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# REST Routers
 app.include_router(auth.router)
 app.include_router(team.router)
 app.include_router(calls.router)
+
+# WebSocket Router ✅
 app.include_router(ws_call_router)
 
 
+# Optional: avoid favicon 404 spam
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
-    """Browsers request this when opening the API URL; avoids noisy 404s in logs."""
     return Response(status_code=204)
 
 
+# Health check
 @app.get("/health")
 def health():
     return {"status": "ok"}
