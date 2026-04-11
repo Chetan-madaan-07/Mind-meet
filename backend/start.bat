@@ -1,0 +1,3 @@
+@echo off
+echo Starting MeetMind API server...
+python start.py
